@@ -6,7 +6,7 @@
 <title>MEGADEMO//XR</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{width:100%;height:100%;overflow:hidden;background:#000;color:#fff;font-family:"Helvetica Neue",Arial,sans-serif}
+html,body{width:100%;height:100%;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;background:#000;color:#fff;font-family:"Helvetica Neue",Arial,sans-serif}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 #ui{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;background:radial-gradient(circle at 50% 50%,rgba(40,0,60,.35),rgba(0,0,0,.75));transition:opacity .6s}
 #ui.off{opacity:0;pointer-events:none}
@@ -246,9 +246,13 @@ function loop(){
  else{const l=Math.hypot(d[0],d[2]);for(const e of[-1,1]){ // Half SBS: each eye squeezed into half width, IPD 64mm
   const E2=[E[0]-d[2]/l*e*.032,E[1],E[2]+d[0]/l*e*.032];gl.viewport(e<0?0:w>>1,0,w>>1,h);draw(Pm,look(E2,d),E2,h,false)}}
 }
-C.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];C.setPointerCapture(e.pointerId)});
-C.addEventListener('pointermove',e=>{if(!drag)return;yaw-=(e.clientX-drag[0])*.005;pit+=(e.clientY-drag[1])*.005;pit=Math.max(-1.4,Math.min(1.4,pit));drag=[e.clientX,e.clientY]});
-C.addEventListener('pointerup',()=>drag=null);
+let lp=0,lp0=null;
+C.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];lp0=drag;C.setPointerCapture(e.pointerId);
+ if(sbs){if(!document.fullscreenElement)fsOn();clearTimeout(lp);lp=setTimeout(sbsOff,1200)}}); // SBS: long press (1.2s) exits
+C.addEventListener('pointermove',e=>{if(!drag)return;if(lp0&&Math.hypot(e.clientX-lp0[0],e.clientY-lp0[1])>12)clearTimeout(lp);yaw-=(e.clientX-drag[0])*.005;pit+=(e.clientY-drag[1])*.005;pit=Math.max(-1.4,Math.min(1.4,pit));drag=[e.clientX,e.clientY]});
+const up=()=>{drag=null;clearTimeout(lp)};C.addEventListener('pointerup',up);C.addEventListener('pointercancel',up);
+C.addEventListener('contextmenu',e=>e.preventDefault());
+C.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
 
 // ================= WEBXR =================
 async function startXR(mode){
@@ -331,10 +335,11 @@ function startAudio(){
 // ================= UI =================
 function screen(){startAudio();$('ui').classList.add('off');$('hud').style.display='flex'}
 $('bsc').onclick=screen;
-function sbsOn(){screen();sbs=true;$('hud').style.display='none';$('bar').style.display='none';document.documentElement.requestFullscreen?.().catch(()=>{})}
+function sbsOn(){screen();sbs=true;$('hud').style.display='none';$('bar').style.display='none';fsOn()}
+function fsOn(){document.documentElement.requestFullscreen?.({navigationUI:'hide'}).catch(()=>{})}
 function sbsOff(){sbs=false;$('bar').style.display='';if(ac)$('hud').style.display='flex'}
 $('bsb').onclick=sbsOn;
-document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&sbs)sbsOff()});$('hsb').onclick=sbsOn;
+$('hsb').onclick=sbsOn;
 $('bvr').onclick=()=>startXR('immersive-vr');$('hvr').onclick=()=>startXR('immersive-vr');
 $('bar2').onclick=()=>startXR('immersive-ar');
 $('bvr').disabled=$('bar2').disabled=$('hvr').disabled=true;
