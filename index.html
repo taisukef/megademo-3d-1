@@ -7,6 +7,7 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{width:100%;height:100%;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;background:#000;color:#fff;font-family:"Helvetica Neue",Arial,sans-serif}
+html,body,canvas{touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 #ui{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;background:radial-gradient(circle at 50% 50%,rgba(40,0,60,.35),rgba(0,0,0,.75));transition:opacity .6s}
 #ui.off{opacity:0;pointer-events:none}
@@ -252,7 +253,8 @@ C.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];lp0=drag;C.setPo
 C.addEventListener('pointermove',e=>{if(!drag)return;if(lp0&&Math.hypot(e.clientX-lp0[0],e.clientY-lp0[1])>12)clearTimeout(lp);yaw-=(e.clientX-drag[0])*.005;pit+=(e.clientY-drag[1])*.005;pit=Math.max(-1.4,Math.min(1.4,pit));drag=[e.clientX,e.clientY]});
 const up=()=>{drag=null;clearTimeout(lp)};C.addEventListener('pointerup',up);C.addEventListener('pointercancel',up);
 C.addEventListener('contextmenu',e=>e.preventDefault());
-C.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
+// タッチ時のブラウザ標準動作を無効化（ボタンはタップできるよう除外）
+for(const ev of['touchstart','touchmove'])document.addEventListener(ev,e=>{if(!e.target.closest('button'))e.preventDefault()},{passive:false});
 
 // ================= WEBXR =================
 async function startXR(mode){

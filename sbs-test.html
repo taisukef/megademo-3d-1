@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Half SBS touch test</title>
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);font:20px monospace;padding:16px 24px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<button id="b">START</button>
+<script>
+// Half SBS の切り分け用ページ。
+// ?mode=static : 何もしない静止画（イベントも拾わない）
+// ?mode=js     : タッチを preventDefault し、イベントを記録する（既定）
+const mode=new URLSearchParams(location.search).get('mode')||'js';
+const C=document.getElementById('c'),g=C.getContext('2d'),log=[];
+const add=m=>{log.unshift(((performance.now()/1000).toFixed(1))+'s '+m);log.length=Math.min(log.length,12);draw()};
+function draw(){
+ const d=devicePixelRatio,w=C.width=innerWidth*d|0,h=C.height=innerHeight*d|0,hw=w>>1;
+ for(const e of[0,1]){ // 左目 e=0, 右目 e=1
+  g.save();g.beginPath();g.rect(e*hw,0,hw,h);g.clip();g.fillStyle='#111';g.fillRect(e*hw,0,hw,h);
+  // 視差つきの円（手前・奥）
+  const cx=e*hw+hw/2;
+  g.fillStyle='#0ff';g.beginPath();g.arc(cx+(e?-1:1)*hw*.03,h*.35,h*.12,0,7);g.fill();
+  g.fillStyle='#f0f';g.beginPath();g.arc(cx-(e?-1:1)*hw*.015,h*.35,h*.06,0,7);g.fill();
+  g.fillStyle='#fff';g.font=(h*.035|0)+'px monospace';
+  g.fillText('mode='+mode+' fs='+!!document.fullscreenElement+' '+innerWidth+'x'+innerHeight,e*hw+10,h*.62);
+  log.forEach((l,i)=>g.fillText(l,e*hw+10,h*.68+i*h*.03));
+  g.restore();
+ }
+}
+document.getElementById('b').onclick=e=>{
+ e.target.remove();document.documentElement.requestFullscreen?.({navigationUI:'hide'}).catch(x=>add('fs error '+x.message));
+};
+if(mode=='js'){
+ C.addEventListener('touchstart',e=>{e.preventDefault();add('touchstart')},{passive:false});
+ C.addEventListener('pointerdown',e=>add('pointerdown '+e.pointerType));
+ document.addEventListener('fullscreenchange',()=>add('fullscreenchange fs='+!!document.fullscreenElement));
+ addEventListener('resize',()=>add('resize '+innerWidth+'x'+innerHeight));
+ document.addEventListener('visibilitychange',()=>add('visibility '+document.visibilityState));
+ addEventListener('blur',()=>add('blur'));addEventListener('focus',()=>add('focus'));
+}
+addEventListener('resize',draw);draw();
+</script>
+</body>
+</html>
